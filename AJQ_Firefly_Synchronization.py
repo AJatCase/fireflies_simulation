@@ -49,10 +49,10 @@ print(f""""
 # ENVIRONMENT
 start_time_seconds = 0.0
 end_time_seconds = 60.0
-number_fireflies = np.arange(2, 5, dtype=int)
+number_fireflies = [4] #np.arange(2, 5, dtype=int)
 
 # Responsiveness in seconds
-reception_seconds = 1.0
+reception_seconds = 10.0
 delta = reception_seconds * mean_time_seconds
 rate = 1.0/mean_time_seconds
 
@@ -62,19 +62,38 @@ for population_size in number_fireflies:
     intervals = next_time_rng(size=(population_size,
                                     int(end_time_seconds/mean_time_seconds)))
     times = np.cumsum(intervals, axis=1)
-    # need to order the times, and also get the index of the
+    #flat_times = times.ravel()
+    ordered_times = np.argsort(times, axis=1)
+    print(ordered_times)
+
+"""    times = np.cumsum(intervals, axis=1)
+    # need to order the times, and also get the indices ordered as well.
     flat_times = times.ravel()
-    ordered_times = np.sort(flat_times, axis=-1)
+    #ordered_times = np.sort(times, axis=1)
     flat_sort_indices = np.argsort(flat_times)
     row_indices, col_indices = np.unravel_index(flat_sort_indices, times.shape)
     ordered_matrix_indices = np.column_stack((row_indices, col_indices))
 
-    for current_time_index in np.arange(np.size(flat_times),dtype=int):
-        flat_times[current_time_index+1:]
+    for current_time_index in np.arange(np.size(flat_times)-1,dtype=int):
+
+        reduced_times = ordered_times[current_time_index+1:] - delta
+        print(np.size(reduced_times))
+        reduced_truncated_times = \
+            np.maximum(ordered_times[current_time_index], reduced_times)
+        #rows, cols = ordered_matrix_indices[current_time_index+1:].T
+        rows = row_indices[current_time_index+1:] != row_indices[current_time_index]
+        cols = col_indices[current_time_index+1:]
+        #print(f"{rows}, {cols}")
+        times[rows, cols] = reduced_truncated_times
+        print("Current time:", ordered_times[current_time_index])
+        print("Current row:", row_indices[current_time_index])
+        print(times[rows, cols])
+        input("...")
+"""
 
 plt.figure(figsize=(10, 5), dpi=100)
 
-for i in range(4):
+for i in range(number_fireflies[-1]):
     # plt.vlines(x, ymin, ymax) draws a vertical line at each x coordinate
     plt.vlines(
         x=times[i],
