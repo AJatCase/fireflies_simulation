@@ -58,7 +58,6 @@ def run_with_parameters(mean_time_seconds, distribution,
         ax[0].grid(axis='x', linestyle='--', alpha=0.5)
 
         for i in np.arange(0, num_graphs):
-            print(i)
             times = times_unsynced
             epsilon = delta_list[i]
             indicies = np.zeros(population_size, dtype=int)  # indicies for each vector
