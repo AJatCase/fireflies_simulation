@@ -15,7 +15,7 @@ mean_time_seconds = args.mean_time_seconds
 variance_seconds_squared = args.variance_seconds_squared
 
 # SEEDED RANDOM
-seed = 0x0402
+seed = 0x3540
 rng = np.random.default_rng(seed=seed)
 # lambda for generating next inter arrival interval
 
@@ -48,71 +48,97 @@ print(f""""
 
 # ENVIRONMENT
 start_time_seconds = 0.0
-end_time_seconds = 60.0
-number_fireflies = [4] #np.arange(2, 5, dtype=int)
+end_time_seconds = 80.0
+number_fireflies = [2]  # np.arange(2, 5, dtype=int)
 
 # Responsiveness in seconds
-reception_seconds = 10.0
-delta = reception_seconds * mean_time_seconds
+reception_seconds = 0.15
+delta = reception_seconds
 rate = 1.0/mean_time_seconds
 
 times = []
 for population_size in number_fireflies:
     # ballpark upfront allocation
+    noise_samples = int(end_time_seconds/mean_time_seconds)
     intervals = next_time_rng(size=(population_size,
-                                    int(end_time_seconds/mean_time_seconds)))
+                                    noise_samples))
     times = np.cumsum(intervals, axis=1)
-    #flat_times = times.ravel()
-    ordered_times = np.argsort(times, axis=1)
-    print(ordered_times)
+    times_unsynced = times.copy()
 
-"""    times = np.cumsum(intervals, axis=1)
-    # need to order the times, and also get the indices ordered as well.
-    flat_times = times.ravel()
-    #ordered_times = np.sort(times, axis=1)
-    flat_sort_indices = np.argsort(flat_times)
-    row_indices, col_indices = np.unravel_index(flat_sort_indices, times.shape)
-    ordered_matrix_indices = np.column_stack((row_indices, col_indices))
+    indicies = np.zeros(population_size, dtype=int)  # indicies for each vector
+    #
+    # Method independently counts up each poisson clock, performing evaluations in order of the next interval
+    #
+    population_id_range = np.arange(population_size, dtype=int)
+    while np.all(indicies < noise_samples):  # count until one of the indicies reaches the end
+        print(indicies)
+        previous_times = times[population_id_range, np.maximum(indicies-1,0)] #//ss
+        current_times = times[population_id_range, indicies]
+        current_time = np.min(current_times)
+        current_time_index = np.argmin(current_times)  # firefly number with soonest event
+        print(f"""Current candidates: {current_times},
+            Next soonest time: {current_time},
+            Next soonest time index: {current_time_index}""")
 
-    for current_time_index in np.arange(np.size(flat_times)-1,dtype=int):
+        # only perform offset once you've checked that the 'last instant' for each time is not this instant
+        temporal_offset = np.where(
+            np.logical_or(previous_times < current_time, indicies == 0),
+            np.minimum(delta, current_times - current_time),
+            0)  # we expect that this will have no effect on simultaneous fireflies
 
-        reduced_times = ordered_times[current_time_index+1:] - delta
-        print(np.size(reduced_times))
-        reduced_truncated_times = \
-            np.maximum(ordered_times[current_time_index], reduced_times)
-        #rows, cols = ordered_matrix_indices[current_time_index+1:].T
-        rows = row_indices[current_time_index+1:] != row_indices[current_time_index]
-        cols = col_indices[current_time_index+1:]
-        #print(f"{rows}, {cols}")
-        times[rows, cols] = reduced_truncated_times
-        print("Current time:", ordered_times[current_time_index])
-        print("Current row:", row_indices[current_time_index])
-        print(times[rows, cols])
-        input("...")
-"""
+        print(f"temporal_offset: {temporal_offset}")
+        #fully offset all values to the left of the indicies by this value
+        for i in population_id_range:
+            times[i, indicies[i]:] = \
+                times[i, indicies[i]:] - temporal_offset[i]
 
-plt.figure(figsize=(10, 5), dpi=100)
+        indicies[current_time_index] += 1  # count up for firefly
+        # input("...")
+
+    # truncate the array to parsed index of smallest value
+    minimum_value = np.min(current_times)
+    print(minimum_value)
+    times_synced_trunc = np.where(times < minimum_value, times, np.nan)
+    times_unsynced_trunc = np.where(
+        times_unsynced < np.min(times_unsynced[population_id_range, indicies-1]), times_unsynced, np.nan)
+
+#plt.figure(figsize=(10, 5), dpi=100)
+
+#SHOW SYNCED & UNSYNCED
+#plt.figure(figsize=(10,5), dpi=100)
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10, 10), dpi=100)
+
+for i in range(number_fireflies[-1]):
+    ax1.vlines(
+        x=times_unsynced_trunc[i],
+        ymin=i + 0.6,
+        ymax=i + 1.4,
+        colors="k",
+        linewidth=1
+    )
+ax1.set_ylim(0.2, number_fireflies[-1] + 0.8)
+ax1.set_title("Unsynchronized Spike Trains", fontsize=14, pad=1)
+ax1.grid(axis='x', linestyle='--', alpha=0.5)
+ax1.legend(loc='upper right', framealpha=0.9)
 
 for i in range(number_fireflies[-1]):
     # plt.vlines(x, ymin, ymax) draws a vertical line at each x coordinate
-    plt.vlines(
-        x=times[i],
+    ax2.vlines(
+        x=times_synced_trunc[i],
         ymin=i + 0.6,
         ymax=i + 1.4,
-        colors=f"C{i}",
-        linewidth=1,
-        label=f"Clock {i} (μ={mean_time_seconds}s)"
+        colors="k",
+        linewidth=1
     )
+ax2.set_ylim(0.2, number_fireflies[-1] + 0.8)
+ax2.set_ylabel("Clock #")
+ax2.set_xlabel("Time (seconds)", fontsize=12)
+ax2.set_title("Coupled Spike Trains", fontsize=14, pad=1)
+ax2.grid(axis='x', linestyle='--', alpha=0.5)
+ax2.legend(loc='upper right', framealpha=0.9)
 
-# 4. Styling and Labels
-plt.ylim(0.2, 4 + 0.8)
-plt.yticks(range(1, 4 + 1), [f"Clock {i}" for i in range(4)])
-plt.xlabel("Absolute Time (seconds)", fontsize=12)
-plt.ylabel("Clock Population Indices", fontsize=12)
-plt.title("Population Spike Trains (Poisson Point Processes)", fontsize=14, pad=15)
-plt.grid(axis='x', linestyle='--', alpha=0.5)
-plt.legend(loc='upper right', framealpha=0.9)
-plt.tight_layout()
 
-# 5. Display
+fig.tight_layout()
+
+fig.savefig("test_run.svg", bbox_inches="tight")
 plt.show()
