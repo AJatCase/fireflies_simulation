@@ -14,6 +14,7 @@ parser.add_argument("--delta", type=float, nargs='+', default=[1.0], help="Delta
 parser.add_argument("--scale_pop", action='store_true', help="Pass this flag to scale the contributions of individual oscillators.")
 parser.add_argument("--no_display", action='store_true', help="Pass this flag to run the uninterrupted loop with stored output.")
 parser.add_argument("--save_data", action='store_true', help="Pass this flag to save raw data files.")
+parser.add_argument("--experiments", type=int, default=1, help="Number of experiments to run this test for.")
 
 args = parser.parse_args()
 distribution = args.distribution
@@ -25,6 +26,7 @@ delta = np.array(args.delta)
 scale_pop = args.scale_pop
 no_display = args.no_display
 save_data = args.save_data
+experiments = args.experiments
 
 # SEEDED RANDOM
 seed = args.seed
@@ -49,9 +51,9 @@ match distribution:
     case _:
         raise ValueError("Unknown/unimplemented distribution type.")
         distribution = "poisson"
-        make_poisson
+        make_poisson(mean_time_seconds, variance_seconds_squared)
 
 process.run_with_parameters(mean_time_seconds, distribution,
-                            variance_seconds_squared, next_time_rng, seed,
+                            variance_seconds_squared, next_time_rng, rng, seed,
                             populations, max_samples, delta, scale_pop, no_display,
-                            save_data)
+                            save_data, experiments)
