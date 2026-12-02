@@ -1,9 +1,11 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import pandas as pd
 
 def run_with_parameters(mean_time_seconds, distribution,
                         variance_seconds_squared, next_time_rng, seed,
-                        populations, max_samples, deltas, scale_pop):
+                        populations, max_samples, deltas, scale_pop,
+                        no_display, save_data):
     print(f""""
         SIMULATION INFO:
             Distribution: {distribution}
@@ -54,7 +56,7 @@ def run_with_parameters(mean_time_seconds, distribution,
                 linewidth=1
             )
         ax[0].set_ylim(0.2, population_size + 0.8)
-        ax[0].set_title("Unsynchronized Spike Trains", fontsize=14, pad=1)
+        ax[0].set_title(rf"Unsynchronized Clocks $(\delta=0)$", fontsize=14, pad=1)
         ax[0].grid(axis='x', linestyle='--', alpha=0.5)
 
         for i in np.arange(0, num_graphs):
@@ -111,10 +113,30 @@ def run_with_parameters(mean_time_seconds, distribution,
             a.set_ylim(0.2, population_size + 0.8)
             a.set_ylabel("Clock #")
             a.set_xlabel("Time (seconds)", fontsize=12)
-            a.set_title(rf"Coupled Spike Train $\delta=({epsilon:.2f})$", fontsize=14, pad=1)
+            a.set_title(rf"Coupled Clocks $(\epsilon={epsilon:.2f})$", fontsize=14, pad=1)
             a.grid(axis='x', linestyle='--', alpha=0.5)
 
             fig.tight_layout()
 
-            fig.savefig(f"output_graphs_{epsilon}.svg", bbox_inches="tight")
-        plt.show()
+            if save_data:
+                data = {
+                    'distribution': distribution,
+                    'mean_time_seconds': mean_time_seconds,
+                    'variance_seconds_squared': variance_seconds_squared,
+                    'seed': seed,
+                    'max_samples': max_samples,
+                    'epsilon': epsilon,
+                    'scaled': scale_pop,
+                    'population_size': population_size
+                }
+                info_frame = pd.DataFrame([data])
+                info_frame.to_csv(f"output_context_info{population_size}_e{epsilon:.2f}.csv")
+                time = times_synced_trunc.reshape(-1, times_synced_trunc.shape[-1])
+                clock, arrival = np.indices(times_synced_trunc.shape)
+                raw_frame = pd.DataFrame(np.column_stack((clock.ravel(), arrival.ravel(), time.ravel())), columns = ["clock", "arrival", "time"])
+                raw_frame.to_csv(f"output_data{population_size}_e{epsilon:.2f}.csv")
+
+        fig.savefig(f"output_graphs_p{population_size}.svg",
+                    bbox_inches="tight")
+        if not no_display:
+            plt.show()

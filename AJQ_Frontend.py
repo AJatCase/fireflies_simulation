@@ -12,6 +12,8 @@ parser.add_argument("--populations", type=int, nargs='+', default=(2), help="Lis
 parser.add_argument("--max_samples", type=int, default=80, help="Maximum samples to be generated (not the final count of samples displayed!)")
 parser.add_argument("--delta", type=float, nargs='+', default=[1.0], help="Delta (seconds) if default. Alpha (seconds-#clocks) if --scale-pop is passed.")
 parser.add_argument("--scale_pop", action='store_true', help="Pass this flag to scale the contributions of individual oscillators.")
+parser.add_argument("--no_display", action='store_true', help="Pass this flag to run the uninterrupted loop with stored output.")
+parser.add_argument("--save_data", action='store_true', help="Pass this flag to save raw data files.")
 
 args = parser.parse_args()
 distribution = args.distribution
@@ -21,6 +23,8 @@ populations = np.array(args.populations)
 max_samples = args.max_samples
 delta = np.array(args.delta)
 scale_pop = args.scale_pop
+no_display = args.no_display
+save_data = args.save_data
 
 # SEEDED RANDOM
 seed = args.seed
@@ -49,4 +53,5 @@ match distribution:
 
 process.run_with_parameters(mean_time_seconds, distribution,
                             variance_seconds_squared, next_time_rng, seed,
-                            populations, max_samples, delta, scale_pop)
+                            populations, max_samples, delta, scale_pop, no_display,
+                            save_data)
