@@ -1,6 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
+from pathlib import Path
 
 def run_with_parameters(mean_time_seconds, distribution,
                         variance_seconds_squared, next_time_rng, seed,
@@ -119,6 +120,8 @@ def run_with_parameters(mean_time_seconds, distribution,
             fig.tight_layout()
 
             if save_data:
+                output_dir = Path("./raw_data")
+                output_dir.mkdir(parents=True, exist_ok=True)
                 data = {
                     'distribution': distribution,
                     'mean_time_seconds': mean_time_seconds,
@@ -130,11 +133,11 @@ def run_with_parameters(mean_time_seconds, distribution,
                     'population_size': population_size
                 }
                 info_frame = pd.DataFrame([data])
-                info_frame.to_csv(f"output_context_info{population_size}_e{epsilon:.2f}.csv")
+                info_frame.to_csv(output_dir / f"output_context_info{population_size}_e{epsilon:.2f}.csv")
                 time = times_synced_trunc.reshape(-1, times_synced_trunc.shape[-1])
                 clock, arrival = np.indices(times_synced_trunc.shape)
                 raw_frame = pd.DataFrame(np.column_stack((clock.ravel(), arrival.ravel(), time.ravel())), columns = ["clock", "arrival", "time"])
-                raw_frame.to_csv(f"output_data{population_size}_e{epsilon:.2f}.csv")
+                raw_frame.to_csv(output_dir / f"output_data{population_size}_e{epsilon:.2f}.csv")
 
         fig.savefig(f"output_graphs_p{population_size}.svg",
                     bbox_inches="tight")
